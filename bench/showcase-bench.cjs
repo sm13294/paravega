@@ -5,7 +5,7 @@
  * results (showcase/src/app.js, replay()).
  *
  *   npm run showcase && node bench/showcase-bench.cjs \
- *     [--pages=distributions,crossfilter] [--sizes=100000,1000000,5000000] [--reps=10] [--out=file.json]
+ *     [--pages=distributions,crossfilter] [--sizes=100000,1000000,5000000] [--reps=10] [--configs=w16,gpu-exact] [--repFrom=1] [--skip=page/rows/label,...] [--out=file.json]
  *
  * Protocol: repetitions are the outer loop; every (page, size, configuration)
  * runs in a fresh browser process: the page is loaded, one replay warms up,
@@ -33,7 +33,10 @@ const sizes = arg("sizes", "100000,1000000,5000000").split(",").map(Number);
 const reps = Number(arg("reps", "10"));
 const stockMax = Number(arg("stockMax", "1000000"));
 const out = arg("out", null);
+const only = arg("configs", null) ? new Set(arg("configs").split(",")) : null; // labels, e.g. w16,gpu-exact
 const PORT = Number(arg("port", "8790"));
+const repFrom = Number(arg("repFrom", "1")); // resume: first repetition to run
+const skip = new Set((arg("skip", "") || "").split(",").filter(Boolean)); // page/rows/label, e.g. distributions/2000000/gpu-approx
 
 // Configurations per page: [label, URL parameters].
 const workers = [1, 2, 4, 8, 16];
@@ -91,13 +94,16 @@ async function runOne(pageName, rows, label, params) {
   const meta = { started: new Date().toISOString(), cpus: os.cpus().length, cpu: os.cpus()[0].model, memGB: Math.round(os.totalmem() / 2 ** 30), reps, sizes, pages, stockMax };
   const save = () => { if (out) fs.writeFileSync(out, JSON.stringify({ meta, results }, null, 2)); };
   try {
-    for (let rep = 1; rep <= reps; rep++) {
+    for (let rep = repFrom; rep <= reps; rep++) {
       for (const pageName of pages) for (const rows of sizes) for (const [label, params] of CONFIGS[pageName]) {
         if (label === "stock" && rows > stockMax) continue;
+        if (only && !only.has(label)) continue;
+        if (skip.has(`${pageName}/${rows}/${label}`)) continue;
         let r;
         try { r = await runOne(pageName, rows, label, params); }
         catch (e) { r = { page: pageName, rows, label, params, error: String(e.message || e).slice(0, 200) }; }
         r.rep = rep;
+        r.loadavg = os.loadavg()[0];
         results.push(r);
         save();
         const f = v => v == null ? "-" : v.toFixed(v >= 100 ? 0 : 1);
