@@ -97,6 +97,22 @@ function needed(get: (x: number) => number | undefined, extent: [number, number]
 
 interface Group { key: number; first: number; count: number; valid: number; min: number; max: number; sum: number; dims: any[] }
 
+// Scratch buffers of the approximate density (group and value of every selected row), reused
+// across evaluations: allocating two new SharedArrayBuffers of the selection's size on every
+// brush move stalled Chrome's main thread (in V8, outside JavaScript) at 1M rows and more.
+const kdeScratch: { gi: Int32Array; vv: Float64Array }[] = [];
+function takeKdeScratch(m: number): { gi: Int32Array; vv: Float64Array } {
+  const i = kdeScratch.findIndex(s => s.gi.length >= m);
+  if (i >= 0) return kdeScratch.splice(i, 1)[0];
+  const cap = Math.max(1024, m);
+  return { gi: new Int32Array(new SharedArrayBuffer(4 * cap)), vv: new Float64Array(new SharedArrayBuffer(8 * cap)) };
+}
+function releaseKdeScratch(s: { gi: Int32Array; vv: Float64Array }) {
+  kdeScratch.push(s);
+  kdeScratch.sort((a, b) => b.gi.length - a.gi.length);
+  kdeScratch.length = Math.min(kdeScratch.length, 2);
+}
+
 /** The GPU backend, if any; approx also runs the kernel sums on the GPU in 32 bits (gpuStats.ts). */
 export interface DensityGpu { backend: GpuBackend | null; approx: boolean }
 
@@ -266,7 +282,8 @@ return acc;`;
   // Approximate: the kernel sums on the GPU in 32 bits, over the selected values grouped once.
   let kde: GpuKde | null = null;
   if (gb && gpu!.approx && p.method === "pdf") {
-    const GI = new Int32Array(new SharedArrayBuffer(4 * m)), VV = new Float64Array(new SharedArrayBuffer(8 * m));
+    const scratch = takeKdeScratch(m), GI = scratch.gi, VV = scratch.vv;
+    try {
     const kSrc = `const R = bufs[0], GI = bufs[1], VV = bufs[2], V = cols[0], gidx = args.gidx;\nfor (let j = start; j < end; j++) { const i = R[j]; GI[j] = gidx[${keyExpr}]; VV[j] = ${isNull} ? 0 : V[i]; }`;
     await pwMap({ key: kernelKey("pv:kde:gv:", kSrc), src: kSrc }, { pool, n: m, cols, bufs: [sb(rows, "i32"), sb(GI, "i32"), sb(VV, "f64")], args: { gidx } });
     const cnt = new Uint32Array(G);
@@ -277,6 +294,7 @@ return acc;`;
     const vals = new Float32Array(m);
     for (let j = 0; j < m; j++) vals[pos[GI[j]]++] = VV[j];
     kde = new GpuKde(gb, vals, off);
+    } finally { releaseKdeScratch(scratch); }
   }
   const bw32 = new Float32Array(bw);
   try {

@@ -6492,6 +6492,18 @@ function needed(get, extent2, minSteps, maxSteps) {
   }
   return [...need];
 }
+var kdeScratch = [];
+function takeKdeScratch(m) {
+  const i = kdeScratch.findIndex((s) => s.gi.length >= m);
+  if (i >= 0) return kdeScratch.splice(i, 1)[0];
+  const cap = Math.max(1024, m);
+  return { gi: new Int32Array(new SharedArrayBuffer(4 * cap)), vv: new Float64Array(new SharedArrayBuffer(8 * cap)) };
+}
+function releaseKdeScratch(s) {
+  kdeScratch.push(s);
+  kdeScratch.sort((a, b) => b.gi.length - a.gi.length);
+  kdeScratch.length = Math.min(kdeScratch.length, 2);
+}
 async function computeDensity(vega, rel, pool, p, gpu) {
   const gb = gpu && gpu.backend ? gpu.backend : null;
   const table = rel.base.table;
@@ -6665,23 +6677,27 @@ for (let j = start; j < end; j++) {
 return acc;`;
   let kde = null;
   if (gb && gpu.approx && p.method === "pdf") {
-    const GI = new Int32Array(new SharedArrayBuffer(4 * m)), VV = new Float64Array(new SharedArrayBuffer(8 * m));
-    const kSrc = `const R = bufs[0], GI = bufs[1], VV = bufs[2], V = cols[0], gidx = args.gidx;
+    const scratch = takeKdeScratch(m), GI = scratch.gi, VV = scratch.vv;
+    try {
+      const kSrc = `const R = bufs[0], GI = bufs[1], VV = bufs[2], V = cols[0], gidx = args.gidx;
 for (let j = start; j < end; j++) { const i = R[j]; GI[j] = gidx[${keyExpr}]; VV[j] = ${isNull} ? 0 : V[i]; }`;
-    await (0, import_resident16.map)({ key: kernelKey("pv:kde:gv:", kSrc), src: kSrc }, { pool, n: m, cols, bufs: [sb2(rows, "i32"), sb2(GI, "i32"), sb2(VV, "f64")], args: { gidx } });
-    const cnt = new Uint32Array(G);
-    for (let j = 0; j < m; j++) cnt[GI[j]]++;
-    const off = new Uint32Array(2 * G), pos = new Uint32Array(G);
-    let o = 0;
-    for (let g = 0; g < G; g++) {
-      off[2 * g] = o;
-      pos[g] = o;
-      o += cnt[g];
-      off[2 * g + 1] = o;
+      await (0, import_resident16.map)({ key: kernelKey("pv:kde:gv:", kSrc), src: kSrc }, { pool, n: m, cols, bufs: [sb2(rows, "i32"), sb2(GI, "i32"), sb2(VV, "f64")], args: { gidx } });
+      const cnt = new Uint32Array(G);
+      for (let j = 0; j < m; j++) cnt[GI[j]]++;
+      const off = new Uint32Array(2 * G), pos = new Uint32Array(G);
+      let o = 0;
+      for (let g = 0; g < G; g++) {
+        off[2 * g] = o;
+        pos[g] = o;
+        o += cnt[g];
+        off[2 * g + 1] = o;
+      }
+      const vals = new Float32Array(m);
+      for (let j = 0; j < m; j++) vals[pos[GI[j]]++] = VV[j];
+      kde = new GpuKde(gb, vals, off);
+    } finally {
+      releaseKdeScratch(scratch);
     }
-    const vals = new Float32Array(m);
-    for (let j = 0; j < m; j++) vals[pos[GI[j]]++] = VV[j];
-    kde = new GpuKde(gb, vals, off);
   }
   const bw32 = new Float32Array(bw);
   try {
