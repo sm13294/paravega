@@ -597,7 +597,8 @@ function advanceBench(plan) {
 }
 function setupRuns() {
   const css = document.createElement("style");
-  css.textContent = `#runs { padding: 0 20px 24px; } #runs table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  css.textContent = `#runs { padding: 0; min-width: 0; }
+@media (min-width: 1101px) { main { grid-template-rows: auto 1fr; } main > aside { grid-column: 2; grid-row: 1 / span 2; } main > #runs { grid-column: 1; grid-row: 2; } } #runs table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #runs th, #runs td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 #runs th { color: var(--muted); font-weight: 600; } #runs td.num, #runs th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #runs tr.cur td { background: var(--panel); } #runs tbody tr[data-series] { cursor: pointer; }
@@ -622,7 +623,7 @@ function setupRuns() {
   <label>Chart <select id="chartMetric">${Object.entries(METRICS).map(([k, t]) => `<option value="${k}">${t.replace(/ \(ms\)/, "")}</option>`).join("")}</select></label></div>
 <div id="runsChart" style="width:100%;margin:0 0 12px"></div>
 <div class="scroll"><table><thead id="runsHead"></thead><tbody id="runsBody"></tbody></table></div></div>`;
-  document.body.appendChild(sec);
+  document.querySelector("main").appendChild(sec); // below the views, beside the side panel
   $("benchRun").onclick = startBench;
   $("benchStop").onclick = stopBench;
   $("runsCsv").onclick = downloadRuns;
