@@ -597,7 +597,8 @@ function advanceBench(plan) {
 }
 function setupRuns() {
   const css = document.createElement("style");
-  css.textContent = `#runs { padding: 0; min-width: 0; }
+  css.textContent = `#view { display: flex; } #view > * { flex: none; margin-inline: auto; } /* centred; aligned left when wider than the column, so it scrolls */
+#runs { padding: 0; min-width: 0; }
 @media (min-width: 1101px) { main { grid-template-rows: auto 1fr; } main > aside { grid-column: 2; grid-row: 1 / span 2; } main > #runs { grid-column: 1; grid-row: 2; } } #runs table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #runs th, #runs td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 #runs th { color: var(--muted); font-weight: 600; } #runs td.num, #runs th.num { text-align: right; font-variant-numeric: tabular-nums; }
