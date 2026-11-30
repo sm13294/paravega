@@ -597,8 +597,10 @@ function advanceBench(plan) {
 }
 function setupRuns() {
   const css = document.createElement("style");
-  css.textContent = `#view { display: flex; } #view > * { flex: none; margin-inline: auto; } /* centred; aligned left when wider than the column, so it scrolls */
+  css.textContent = `#view { display: flex; } #view > * { flex: none; margin-inline: auto; } #view > .vega-bindings:empty { display: none; } /* centred; aligned left when wider than the column, so it scrolls */
 #runs { padding: 0; min-width: 0; }
+body.nopanel main > aside { display: none; } body.nopanel main { grid-template-columns: minmax(0, 1fr); }
+#panelToggle { margin-left: auto; }
 @media (min-width: 1101px) { main { grid-template-rows: auto 1fr; } main > aside { grid-column: 2; grid-row: 1 / span 2; } main > #runs { grid-column: 1; grid-row: 2; } } #runs table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #runs th, #runs td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
 #runs th { color: var(--muted); font-weight: 600; } #runs td.num, #runs th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -625,6 +627,13 @@ function setupRuns() {
 <div id="runsChart" style="width:100%;margin:0 0 12px"></div>
 <div class="scroll"><table><thead id="runsHead"></thead><tbody id="runsBody"></tbody></table></div></div>`;
   document.querySelector("main").appendChild(sec); // below the views, beside the side panel
+  // Hide the side panel (engine, liveness, lag) for clean screenshots; ?panel=0 starts with it hidden.
+  const tog = document.createElement("button");
+  tog.id = "panelToggle"; tog.type = "button";
+  const setPanel = hidden => { document.body.classList.toggle("nopanel", hidden); tog.textContent = hidden ? "Show side panel" : "Hide side panel"; tog.setAttribute("aria-pressed", String(hidden)); };
+  tog.onclick = () => setPanel(!document.body.classList.contains("nopanel"));
+  document.querySelector(".bar").appendChild(tog);
+  setPanel(new URLSearchParams(location.search).get("panel") === "0");
   $("benchRun").onclick = startBench;
   $("benchStop").onclick = stopBench;
   $("runsCsv").onclick = downloadRuns;
