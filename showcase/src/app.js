@@ -472,7 +472,8 @@ async function renderChart() {
   // Highlight (set from the table or by clicking): hlc a configuration, hlr a size.
   const dim = { condition: { test: "hlc === '' || datum.config === hlc", value: 1 }, value: 0.15 };
   const isSel = "datum.config === hlc && datum.rows === hlr";
-  const x = { field: "rows", type: "quantitative", title: "rows", scale: { type: "log" }, axis: { values: sizes, format: "~s", grid: false } };
+  // Sizes equally spaced (as in the paper figures), not by magnitude: 100K..500K would otherwise dwarf 500K..1M.
+  const x = { field: "rows", type: "ordinal", title: "rows", sort: "ascending", scale: { type: "point", padding: 0.3 }, axis: { labelExpr: "replace(format(datum.value, '~s'), 'k', 'K')", labelAngle: 0, grid: false } };
   const y = { field: "v", type: "quantitative", title: METRICS[metric], scale: { type: metric === "positions" ? "linear" : "log" } };
   const spec = sizes.length > 1 ? {
     width: "container", height: 280, data: { values },
