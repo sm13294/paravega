@@ -664,6 +664,8 @@ body.nopanel main > aside { display: none; } body.nopanel main { grid-template-c
 @media print {
   #runs .scroll { overflow: visible; max-height: none; }
   #runs th { white-space: normal; vertical-align: bottom; }
+  #runsChart svg { max-width: 100% !important; height: auto !important; } /* if the redraw below did not run */
+  #view { overflow: visible; } /* wide views make Chrome shrink the page instead of being cut */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }`;
   document.head.appendChild(css);
