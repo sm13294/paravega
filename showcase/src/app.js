@@ -658,8 +658,26 @@ body.nopanel main > aside { display: none; } body.nopanel main { grid-template-c
 #runs th { color: var(--muted); font-weight: 600; } #runs td.num, #runs th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #runs tr.cur td { background: var(--panel); } #runs tbody tr[data-series] { cursor: pointer; }
 #runs tr.sel-c td { background: #eef4fb; } #runs tr.sel td { background: #d6e6f7; } #runs td.selcell { outline: 2px solid var(--accent); outline-offset: -2px; font-weight: 700; } #runs .tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 8px 0 10px; }
-#runs .scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }`;
+#runs .scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+/* Print and "Save as PDF": the whole table (a scrolling box would be cut at its edge), table
+   headers may wrap, and buttons keep their colours without the "Background graphics" option. */
+@media print {
+  #runs .scroll { overflow: visible; max-height: none; }
+  #runs th { white-space: normal; vertical-align: bottom; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}`;
   document.head.appendChild(css);
+  // The chart is drawn at the width of its container on screen; redraw it at the printed width
+  // before printing (and at the screen width after), so that it does not run past the card.
+  const fitChart = () => {
+    const host = $("runsChart");
+    if (!chartView || !host || !host.clientWidth) return;
+    try { chartView.width(host.clientWidth).run(); } catch (e) { console.warn("chart:", e); }
+  };
+  window.addEventListener("beforeprint", fitChart);
+  window.addEventListener("afterprint", fitChart);
+  const printMedia = window.matchMedia && window.matchMedia("print");
+  if (printMedia && printMedia.addEventListener) printMedia.addEventListener("change", fitChart);
   const sec = document.createElement("section");
   sec.id = "runs";
   sec.innerHTML = `<div class="card"><h2>Your runs (stored in this browser)</h2>
