@@ -444,6 +444,29 @@ function seriesOf(r) {
   if (r.workers === "1") return "ParaVega, 1 worker";
   return `ParaVega, ${r.workers} workers`;
 }
+// Y-scale of the line chart per metric, remembered in this browser: the default is logarithmic
+// (linear for brush positions); "linear" shows trends and differences of similar values better.
+const YSCALE_KEY = "paravega-showcase-yscale";
+const yScaleOf = metric => load(YSCALE_KEY, {})[metric] || (metric === "positions" ? "linear" : "log");
+function toggleYScale() {
+  const metric = $("chartMetric").value, all = load(YSCALE_KEY, {});
+  all[metric] = yScaleOf(metric) === "log" ? "linear" : "log";
+  save(YSCALE_KEY, all);
+  renderChart().then(applyHighlight).catch(e => console.warn("chart:", e));
+}
+// Whether a scenegraph item belongs to the y-axis (its labels, title, ticks or domain line).
+function isYAxis(item) {
+  for (let it = item; it; it = it.mark && it.mark.group) {
+    if (it.mark && it.mark.role === "axis") return it.orient === "left" || it.orient === "right";
+  }
+  return false;
+}
+function isLegend(item) {
+  for (let it = item; it; it = it.mark && it.mark.group) if (it.mark && it.mark.role === "legend") return true;
+  return false;
+}
+// Configurations hidden from the line chart by a click on their legend entry (this page view only).
+const hiddenSeries = new Set();
 let chartView = null;
 async function renderChart() {
   const host = $("runsChart");
@@ -474,14 +497,24 @@ async function renderChart() {
   const isSel = "datum.config === hlc && datum.rows === hlr";
   // Sizes equally spaced (as in the paper figures), not by magnitude: 100K..500K would otherwise dwarf 500K..1M.
   const x = { field: "rows", type: "ordinal", title: "rows", sort: "ascending", scale: { type: "point", padding: 0.3 }, axis: { labelExpr: "replace(format(datum.value, '~s'), 'k', 'K')", labelAngle: 0, grid: false } };
-  const y = { field: "v", type: "quantitative", title: METRICS[metric], scale: { type: metric === "positions" ? "linear" : "log" } };
-  const spec = sizes.length > 1 ? {
-    width: "container", height: 280, data: { values },
+  // Line chart: logarithmic or linear y-axis, switched with the button or by clicking the axis.
+  const lineChart = sizes.length > 1, yType = yScaleOf(metric);
+  const yBtn = $("chartYScale");
+  if (yBtn) { yBtn.hidden = !lineChart; yBtn.textContent = `Y axis: ${yType === "log" ? "logarithmic" : "linear"}`; yBtn.setAttribute("aria-pressed", String(yType === "log")); }
+  const y = { field: "v", type: "quantitative", title: `${METRICS[metric]}, ${yType === "log" ? "log scale" : "linear scale"} (click to switch)`, scale: { type: yType, ...(yType === "linear" ? { zero: true } : {}) } };
+  // Legend: every configuration of the runs; a click hides or shows its line, and the y-axis
+  // fits the lines shown (with a linear axis, the others are then no longer flattened).
+  const hiddenNow = used.map(s => s[0]).filter(c => hiddenSeries.has(c));
+  const legend = { orient: "right", title: "Configuration (click to hide)", symbolType: "stroke", symbolSize: 300, symbolStrokeWidth: 2.5, labelLimit: 220 };
+  const shown = values.filter(d => !hiddenSeries.has(d.config));
+  const spec = lineChart ? {
+    width: "container", height: 280, data: { values: shown },
     params: [{ name: "hlc", value: "" }, { name: "hlr", value: 0 }],
     layer: [
       { mark: { type: "line", strokeWidth: 2, cursor: "pointer" },
-        encoding: { x, y, color, opacity: dim, strokeDash: { field: "approx", type: "nominal", legend: null, scale: { domain: [false, true], range: [[1, 0], [5, 3]] } } } },
-      ...(anyCI ? [{ mark: { type: "rule", strokeWidth: 1.5 }, encoding: { x, y: { ...y, field: "lo" }, y2: { field: "hi" }, color: { ...color, legend: null }, opacity: dim } }] : []),
+        encoding: { x, y, color: { ...color, legend }, opacity: dim, strokeDash: { field: "approx", type: "nominal", legend: null, scale: { domain: [false, true], range: [[1, 0], [5, 3]] } } } },
+      // Error bars and points share the line's colour legend (a legend: null here would remove it for all layers).
+      ...(anyCI ? [{ mark: { type: "rule", strokeWidth: 1.5 }, encoding: { x, y: { ...y, field: "lo" }, y2: { field: "hi" }, color, opacity: dim } }] : []),
       { mark: { type: "point", filled: true, cursor: "pointer" },
         encoding: { x, y, color, opacity: dim, tooltip,
           size: { condition: { test: isSel, value: 180 }, value: 45 },
@@ -500,10 +533,28 @@ async function renderChart() {
   };
   spec.$schema = "https://vega.github.io/schema/vega-lite/v6.json";
   spec.config = { view: { stroke: null }, axis: { labelFontSize: 11, titleFontSize: 12, gridColor: "#eceef1" }, legend: { labelFontSize: 11, symbolStrokeWidth: 2 } };
-  chartView = new vega.View(vega.parse(vegaLite.compile(spec).spec), { renderer: "svg", container: host, hover: true });
-  // Click a point or bar: that configuration and size; a line: the configuration; elsewhere: clear.
+  const vg = vegaLite.compile(spec).spec;
+  // The y-axis of the line chart reacts to clicks (labels, title, ticks), with a pointer cursor.
+  if (lineChart) for (const a of vg.axes || []) if (a.scale === "y" && !a.grid) {
+    const hot = { interactive: true, update: { cursor: { value: "pointer" } } };
+    a.encode = { ...(a.encode || {}), labels: { ...(a.encode && a.encode.labels), ...hot }, title: hot, ticks: hot, domain: hot };
+  }
+  if (lineChart) for (const l of vg.legends || []) {
+    const off = `indexof(${JSON.stringify(hiddenNow)}, datum.value) >= 0`;
+    const fade = { interactive: true, update: { cursor: { value: "pointer" }, opacity: [{ test: off, value: 0.3 }, { value: 1 }] } };
+    l.encode = { ...(l.encode || {}), labels: { ...(l.encode && l.encode.labels), ...fade, update: { ...(l.encode && l.encode.labels && l.encode.labels.update), ...fade.update } }, symbols: { ...(l.encode && l.encode.symbols), ...fade, update: { ...(l.encode && l.encode.symbols && l.encode.symbols.update), ...fade.update } } };
+  }
+  chartView = new vega.View(vega.parse(vg), { renderer: "svg", container: host, hover: true });
+  // Click the y-axis: switch log/linear. A legend entry or a line: the configuration; a point or
+  // bar: that configuration and size; elsewhere: clear.
   chartView.addEventListener("click", (_e, item) => {
+    if (lineChart && isYAxis(item)) return toggleYScale();
     const d = item && item.datum;
+    if (lineChart && isLegend(item) && d && typeof d.value === "string") {
+      if (hiddenSeries.has(d.value)) hiddenSeries.delete(d.value);
+      else if (used.length - hiddenNow.length > 1) hiddenSeries.add(d.value); // keep at least one line
+      return renderChart().then(applyHighlight).catch(e => console.warn("chart:", e));
+    }
     if (!d || !d.config) return setHighlight(null);
     setHighlight({ config: d.config, rows: item.mark && item.mark.marktype === "line" ? null : d.rows }, true);
   });
@@ -624,7 +675,8 @@ body.nopanel main > aside { display: none; } body.nopanel main { grid-template-c
 <div class="note" style="margin:0 0 8px">Every replay is stored here. The benchmark loads every configuration in a fresh page (stock Vega, ParaVega with no workers and 1 to 16 workers, ${PAGE === "crossfilter" ? "the index, WebGPU" : "WebGPU exact and approximate"}), replays the drag once to warm up and then as often as the repetitions say; the chart shows the mean with 95% confidence intervals. Stock Vega is skipped above 1M rows.</div>
 <div class="tools" style="margin-top:4px"><label>Show <select id="tableView"><option value="means">means ± 95% CI</option><option value="runs">every run</option></select></label>
   <label>of <select id="chartScope"><option value="all">all runs</option><option value="batch">the latest benchmark</option></select></label>
-  <label>Chart <select id="chartMetric">${Object.entries(METRICS).map(([k, t]) => `<option value="${k}">${t.replace(/ \(ms\)/, "")}</option>`).join("")}</select></label></div>
+  <label>Chart <select id="chartMetric">${Object.entries(METRICS).map(([k, t]) => `<option value="${k}">${t.replace(/ \(ms\)/, "")}</option>`).join("")}</select></label>
+  <button id="chartYScale" type="button" title="Switch the y-axis of the line chart between a logarithmic and a linear scale (or click the axis)">Y axis: logarithmic</button></div>
 <div id="runsChart" style="width:100%;margin:0 0 12px"></div>
 <div class="scroll"><table><thead id="runsHead"></thead><tbody id="runsBody"></tbody></table></div></div>`;
   document.querySelector("main").appendChild(sec); // below the views, beside the side panel
@@ -639,6 +691,7 @@ body.nopanel main > aside { display: none; } body.nopanel main { grid-template-c
   $("benchStop").onclick = stopBench;
   $("runsCsv").onclick = downloadRuns;
   $("chartMetric").onchange = () => renderChart().then(applyHighlight).catch(e => console.warn("chart:", e));
+  $("chartYScale").onclick = toggleYScale;
   $("chartScope").onchange = $("tableView").onchange = renderRuns;
   // Click a row: its configuration and size in the chart; a measurement cell also charts that measurement.
   $("runsBody").addEventListener("click", async e => {
