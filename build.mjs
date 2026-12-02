@@ -65,3 +65,30 @@ await esbuild.build({
   },
 });
 console.log("built demo/falcon-bundle.js");
+
+// Baseline: VegaFusion's embedded WebAssembly runtime (vegafusion-wasm 2.0.3),
+// installed in bench/vegafusion/ apart from the root dependencies. The package
+// imports a glue file it does not ship (snippets/.../vega_utils.js); the copy
+// in bench/vegafusion/snippets/ is used instead. Vega comes from the page.
+{
+  const fs = await import("node:fs");
+  const vf = path.join(here, "bench/vegafusion");
+  if (fs.existsSync(path.join(vf, "node_modules/vegafusion-wasm"))) {
+    await esbuild.build({
+      entryPoints: [path.join(vf, "entry.js")],
+      bundle: true, format: "esm", platform: "browser", target: "es2022",
+      outfile: path.join(here, "demo/vegafusion-bundle.js"), logLevel: "warning",
+      nodePaths: [path.join(vf, "node_modules")],
+      alias: { vega: path.join(vf, "shims/vega.cjs"), "vega-lite": path.join(vf, "shims/vega-lite.cjs") },
+      plugins: [{
+        name: "vegafusion-snippets",
+        setup(b) {
+          b.onResolve({ filter: /snippets\/vegafusion-wasm-[^/]+\/js\/vega_utils\.js$/ }, () => ({ path: path.join(vf, "snippets/vega_utils.js") }));
+        },
+      }],
+    });
+    console.log("built demo/vegafusion-bundle.js");
+  } else {
+    console.log("skipped demo/vegafusion-bundle.js (run npm install in bench/vegafusion)");
+  }
+}

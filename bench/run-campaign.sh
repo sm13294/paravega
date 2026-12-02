@@ -9,6 +9,7 @@
 #
 #   --only=crossfilter-flights   run a subset (suite-dataset, comma separated)
 #   --browser=firefox             run in puppeteer's Firefox instead of Chrome
+#   --modes=vegafusion            only these modes (passed to the driver)
 #
 # Portable to Linux: caffeinate, pmset and BSD df are used when present
 # (thermal state is then read from /sys/class/thermal if available).
@@ -21,7 +22,7 @@ export LC_ALL=C LANG=C
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 1
 
-REPS=5; MAXWAIT=600; IDLE=150; ONLY=""; BROWSER=chrome
+REPS=5; MAXWAIT=600; IDLE=150; ONLY=""; BROWSER=chrome; MODES=""
 for arg in "$@"; do
   case "$arg" in
     --reps=*) REPS="${arg#--reps=}" ;;
@@ -29,6 +30,7 @@ for arg in "$@"; do
     --idle=*) IDLE="${arg#--idle=}" ;;
     --only=*) ONLY="${arg#--only=}" ;;   # e.g. --only=crossfilter-flights,scatter-synthetic
     --browser=*) BROWSER="${arg#--browser=}" ;;   # chrome (default) or firefox
+    --modes=*) MODES="$arg" ;;
   esac
 done
 
@@ -112,7 +114,7 @@ run() {
   local suite="${1%%-*}" dash=""
   [ "$1" = "crossfilter-wide" ] && dash="--dashboard=wide"
   # shellcheck disable=SC2086
-  $KEEPAWAKE node bench/driver.cjs --suite="$suite" --dataset="$2" --reps="$REPS" --browser="$BROWSER" $dash $3 >> "$LOG" 2>&1
+  $KEEPAWAKE node bench/driver.cjs --suite="$suite" --dataset="$2" --reps="$REPS" --browser="$BROWSER" $dash $MODES $3 >> "$LOG" 2>&1
   # Move the newest result file of this run into the campaign directory.
   f=$(ls -t benchmark-results/vega/"$suite"-*.json 2>/dev/null | head -1)
   [ -n "$f" ] && mv "$f" "$OUT/$1-$2.json" && say "saved $OUT/$1-$2.json"

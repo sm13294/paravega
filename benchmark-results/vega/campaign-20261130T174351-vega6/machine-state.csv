@@ -1,0 +1,42 @@
+timestamp,thermal,loadavg1,foreign_cpu_pct,swap_used_mb,disk_free_gb,top_foreign
+2026-11-30T17:45:32+01:00,ok,4.04,50,18672.81,6,loginwindow 8%  runningboardd 6%  syspolicyd 5%  
+2026-11-30T17:46:03+01:00,ok,3.52,33,18664.81,6,managedappdistributiond 11%  
+2026-11-30T17:46:33+01:00,ok,3.70,120,18664.81,6,SystemUIServer 10%  IDfier 9%  fontd 8%  
+2026-11-30T17:47:03+01:00,ok,4.56,200,18656.81,6,contactsdonationagent 97%  pairedsyncd 78%  IDfier 12%  
+2026-11-30T17:47:33+01:00,ok,4.30,22,18656.81,6,
+2026-11-30T17:48:03+01:00,ok,3.17,17,18656.81,6,
+2026-11-30T17:48:33+01:00,ok,7.39,302,18656.81,6,pkd 106%  Messages 30%  deleted 24%  
+2026-11-30T17:49:04+01:00,ok,24.49,220,18656.81,6,contactsdonationagent 98%  Mail 82%  contactsd 19%  
+2026-11-30T17:49:34+01:00,ok,16.73,16,18656.81,6,
+2026-11-30T17:50:04+01:00,ok,11.89,23,18656.81,6,
+2026-11-30T17:50:34+01:00,ok,8.03,20,18656.81,6,
+2026-11-30T17:51:04+01:00,ok,5.89,32,18656.81,6,IDfier 14%  
+2026-11-30T17:51:34+01:00,ok,5.71,21,18656.81,6,
+2026-11-30T17:52:05+01:00,ok,12.25,218,18656.81,6,contactsdonationagent 98%  Mail 93%  contactsd 8%  
+2026-11-30T17:52:35+01:00,ok,15.31,452,18656.81,6,Mail 99%  contactsdonationagent 81%  AddressBookSourceSync 78%  
+2026-11-30T17:53:05+01:00,ok,17.48,38,18656.81,6,Cursor_Helper_(Renderer) 10%  IDfier 9%  
+2026-11-30T17:53:35+01:00,ok,11.80,20,18656.81,6,IDfier 6%  
+2026-11-30T17:54:05+01:00,ok,8.44,249,18656.81,6,deleted 57%  triald_system 46%  cloudd 25%  
+2026-11-30T17:54:35+01:00,ok,10.99,589,18656.81,6,contactsd 174%  Mail 114%  runningboardd 75%  
+2026-11-30T17:55:06+01:00,ok,16.56,145,18648.81,6,Mail 59%  contactsd 40%  IDfier 6%  
+2026-11-30T17:55:36+01:00,ok,11.21,58,18648.81,6,IDfier 14%  
+2026-11-30T17:56:06+01:00,ok,7.41,20,18648.81,6,
+2026-11-30T17:56:36+01:00,ok,5.73,51,18648.81,6,coresymbolicationd 28%  
+2026-11-30T17:57:06+01:00,ok,19.86,246,18648.81,5,Mail 82%  contactsdonationagent 78%  contactsd 38%  
+2026-11-30T17:57:36+01:00,ok,13.17,114,18648.81,6,SystemUIServer 8%  IDfier 7%  fontd 6%  
+2026-11-30T17:58:07+01:00,ok,9.35,70,18648.81,5,facetimemessagestored 35%  
+2026-11-30T17:58:37+01:00,ok,6.60,35,18648.81,5,com.apple.DriverKit-AppleBCMWLAN 8%  
+2026-11-30T17:59:07+01:00,ok,4.84,32,18648.81,5,
+2026-11-30T17:59:37+01:00,ok,4.32,128,18648.81,6,mobileassetd 56%  triald 21%  backupd 8%  
+2026-11-30T18:00:07+01:00,ok,3.47,35,18648.81,6,IDfier 9%  
+2026-11-30T18:00:37+01:00,ok,4.83,181,18648.81,6,aned 59%  mediaanalysisd 44%  spotlightknowledged.updater 28%  
+2026-11-30T18:01:08+01:00,ok,4.48,731,18648.81,6,WindowServer 92%  secd 66%  Safari 45%  
+2026-11-30T18:01:38+01:00,ok,5.04,44,18640.81,6,
+2026-11-30T18:02:08+01:00,ok,8.49,223,18640.81,6,contactsdonationagent 97%  Mail 59%  contactsd 41%  
+2026-11-30T18:02:38+01:00,ok,7.02,155,18640.81,6,WindowServer 38%  WhatsApp 17%  Mail 8%  
+2026-11-30T18:03:08+01:00,ok,5.28,170,18640.81,6,ANECompilerService 65%  managedappdistributiond 46%  WhatsApp 34%  
+2026-11-30T18:03:38+01:00,ok,5.74,54,18640.81,6,IDfier 10%  
+2026-11-30T18:04:09+01:00,ok,5.48,122,18640.81,6,(mlhostd) 41%  (proactiveeventtr) 41%  
+2026-11-30T18:04:39+01:00,ok,5.37,81,18640.81,6,remotepairingd 25%  bluetoothd 7%  
+2026-11-30T18:05:09+01:00,ok,4.77,42,18640.81,6,facetimemessagestored 44%  
+2026-11-30T18:05:39+01:00,ok,5.53,146,18640.81,6,mobileassetd 44%  triald 26%  backupd 11%  

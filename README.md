@@ -96,9 +96,17 @@ npm test                 # differential tests against stock Vega (Node.js)
 npm run test:browser     # the same tests, and ParaWeb's resident runtime, in Chromium
 npm run serve            # http://localhost:8790/demo/crossfilter.html (cross-origin isolated)
 npm run showcase         # builds the demo into showcase/site/
+node test/exactness-browser.cjs    # index and GPU with one brush at a time against stock Vega; Vega's crossfilter with half-open and closed queries
 node bench/operators-browser.cjs   # unchanged specifications in Chrome
 bash bench/run-campaign.sh --reps=5   # brushing benchmark against Vega, Mosaic and Falcon
+bash bench/run-campaign.sh --reps=5 --modes=vegafusion --only=crossfilter-synthetic,crossfilter-flights,crossfilter-wide-flights   # the crossfilter dashboards against VegaFusion
 ```
+
+The VegaFusion baseline (vegafusion-wasm 2.0.3) is installed apart from the
+root dependencies: run `npm install` in `bench/vegafusion/` and then
+`npm run build`. Its runtime loads the rows from Arrow files over HTTPS
+(`node bench/vegafusion/make-arrow.mjs --dataset=synthetic --sizes=1000000`);
+`node test/vegafusion-browser.cjs` checks its results against stock Vega.
 
 The brushing benchmark on real data needs the flights-10m data set, converted
 with `node bench/convert-flights.mjs <flights-10m.parquet> data/flights`.

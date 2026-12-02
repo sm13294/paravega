@@ -10,3 +10,4 @@ src/runtime/workerlib.generated.ts
 benchmark-results/vega/crossfilter-*.json
 .DS_Store
 *.log
+demo/vegafusion-bundle.js

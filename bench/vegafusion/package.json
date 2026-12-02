@@ -1,0 +1,6 @@
+{
+  "name": "paravega-bench-vegafusion",
+  "private": true,
+  "description": "VegaFusion baseline for the crossfilter benchmark, installed apart from the root because of the root's Vega 5 aliases.",
+  "dependencies": { "vegafusion-wasm": "2.0.3" }
+}

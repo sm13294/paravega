@@ -1,0 +1,148 @@
+[campaign] waiting up to 600s for foreign CPU < 150% (2 min sustained)
+[campaign] quiet (foreign CPU 132%), starting
+[campaign] power: AC Power
+[campaign] start 2026-11-30T17:45:32+01:00, reps=5
+[campaign] suite=crossfilter dataset=synthetic 
+[rep 1/5 1/4] vegafusion n=100000    T=1   ... [pageerror] unreachable
+brush 26.8 ms, jump 25.2 ms, drag 60 fps, gap 31 ms
+[rep 1/5 2/4] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 57.8 ms, jump 52.3 ms, drag 46 fps, gap 56 ms
+[rep 1/5 3/4] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 202.2 ms, jump 175.9 ms, drag 15 fps, gap 177 ms
+[rep 1/5 4/4] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 369.8 ms, jump 326.1 ms, drag 10 fps, gap 290 ms
+[rep 2/5 1/4] vegafusion n=100000    T=1   ... [pageerror] unreachable
+brush 27.0 ms, jump 25.4 ms, drag 61 fps, gap 30 ms
+[rep 2/5 2/4] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 57.5 ms, jump 51.8 ms, drag 46 fps, gap 56 ms
+[rep 2/5 3/4] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 200.1 ms, jump 178.7 ms, drag 16 fps, gap 180 ms
+[rep 2/5 4/4] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 375.2 ms, jump 329.0 ms, drag 10 fps, gap 290 ms
+[rep 3/5 1/4] vegafusion n=100000    T=1   ... [pageerror] unreachable
+brush 26.4 ms, jump 25.0 ms, drag 62 fps, gap 29 ms
+[rep 3/5 2/4] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 58.8 ms, jump 52.4 ms, drag 45 fps, gap 61 ms
+[rep 3/5 3/4] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 198.1 ms, jump 175.6 ms, drag 17 fps, gap 179 ms
+[rep 3/5 4/4] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 375.2 ms, jump 327.0 ms, drag 10 fps, gap 278 ms
+[rep 4/5 1/4] vegafusion n=100000    T=1   ... [pageerror] unreachable
+brush 26.3 ms, jump 25.2 ms, drag 61 fps, gap 30 ms
+[rep 4/5 2/4] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 57.8 ms, jump 51.6 ms, drag 44 fps, gap 67 ms
+[rep 4/5 3/4] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 199.2 ms, jump 174.5 ms, drag 17 fps, gap 179 ms
+[rep 4/5 4/4] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 375.3 ms, jump 333.8 ms, drag 10 fps, gap 282 ms
+[rep 5/5 1/4] vegafusion n=100000    T=1   ... [pageerror] unreachable
+brush 27.3 ms, jump 26.0 ms, drag 61 fps, gap 30 ms
+[rep 5/5 2/4] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 59.2 ms, jump 52.7 ms, drag 45 fps, gap 57 ms
+[rep 5/5 3/4] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 199.9 ms, jump 177.2 ms, drag 17 fps, gap 173 ms
+[rep 5/5 4/4] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 372.7 ms, jump 326.2 ms, drag 10 fps, gap 276 ms
+
+wrote benchmark-results/vega/crossfilter-2026-11-30T164533671Z-vegafusion-reps5.json  (Chrome/152.0.7977.54, 16 cores, 5 reps)
+
+mode             rows        T  reps   init ms        1st ms       2nd ms       sweep ms       jump ms       drag fps   max gap ms
+vegafusion       100000      1     5        318±36          31±0          23±0    26.76±0.51    25.38±0.48          61±1          30±1
+vegafusion       1000000     1     5        671±11          81±1          60±0    58.21±0.92    52.14±0.56          45±1          59±6
+vegafusion       5000000     1     5       2227±17         266±2         210±2   199.90±1.89   176.38±2.01          17±1         178±3
+vegafusion       10000000    1     5       4088±70         493±3         400±2   373.63±3.02   328.41±4.00          10±0         283±8
+[campaign] saved benchmark-results/vega/campaign-20261130T174351-vega6/crossfilter-synthetic.json
+[campaign] suite=crossfilter dataset=flights --sizes=1000000,5000000,10000000
+[rep 1/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 58.0 ms, jump 51.8 ms, drag 50 fps, gap 60 ms
+[rep 1/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 192.3 ms, jump 164.8 ms, drag 21 fps, gap 155 ms
+[rep 1/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 364.8 ms, jump 308.3 ms, drag 13 fps, gap 243 ms
+[rep 2/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 57.7 ms, jump 51.1 ms, drag 45 fps, gap 60 ms
+[rep 2/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 198.0 ms, jump 165.5 ms, drag 25 fps, gap 149 ms
+[rep 2/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 366.5 ms, jump 309.1 ms, drag 14 fps, gap 226 ms
+[rep 3/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 58.2 ms, jump 51.6 ms, drag 48 fps, gap 59 ms
+[rep 3/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 198.0 ms, jump 171.7 ms, drag 21 fps, gap 154 ms
+[rep 3/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 361.2 ms, jump 300.7 ms, drag 14 fps, gap 227 ms
+[rep 4/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 57.9 ms, jump 51.2 ms, drag 45 fps, gap 61 ms
+[rep 4/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 199.2 ms, jump 168.6 ms, drag 22 fps, gap 150 ms
+[rep 4/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 362.6 ms, jump 307.0 ms, drag 14 fps, gap 228 ms
+[rep 5/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+brush 58.4 ms, jump 51.2 ms, drag 47 fps, gap 67 ms
+[rep 5/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+brush 192.9 ms, jump 166.9 ms, drag 23 fps, gap 144 ms
+[rep 5/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+brush 362.9 ms, jump 302.8 ms, drag 14 fps, gap 228 ms
+
+wrote benchmark-results/vega/crossfilter-2026-11-30T164941160Z-flights-vegafusion-reps5.json  (Chrome/152.0.7977.54, 16 cores, 5 reps)
+
+mode             rows        T  reps   init ms        1st ms       2nd ms       sweep ms       jump ms       drag fps   max gap ms
+vegafusion       1000000     1     5       830±228          94±1          68±1    58.04±0.37    51.38±0.38          47±3          62±4
+vegafusion       5000000     1     5       2415±67         317±2         252±2   196.09±3.98   167.52±3.44          22±2         150±6
+vegafusion       10000000    1     5       4468±39         602±5         488±5   363.58±2.57   305.58±4.53          14±1         230±9
+[campaign] saved benchmark-results/vega/campaign-20261130T174351-vega6/crossfilter-flights.json
+[campaign] suite=crossfilter-wide dataset=flights --sizes=1000000,5000000,10000000 --threads=1,4,16
+[rep 1/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 163.9 ms, jump 140.3 ms, drag 23 fps, gap 131 ms
+[rep 1/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 593.9 ms, jump 481.0 ms, drag 10 fps, gap 307 ms
+[rep 1/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 1129.2 ms, jump 894.6 ms, drag 6 fps, gap 503 ms
+[rep 2/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 163.4 ms, jump 140.7 ms, drag 23 fps, gap 132 ms
+[rep 2/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 586.7 ms, jump 481.9 ms, drag 10 fps, gap 306 ms
+[rep 2/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 1127.1 ms, jump 898.4 ms, drag 6 fps, gap 481 ms
+[rep 3/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 157.0 ms, jump 134.9 ms, drag 26 fps, gap 129 ms
+[rep 3/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 586.3 ms, jump 477.5 ms, drag 10 fps, gap 302 ms
+[rep 3/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 1126.8 ms, jump 913.5 ms, drag 6 fps, gap 487 ms
+[rep 4/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 157.4 ms, jump 135.3 ms, drag 22 fps, gap 130 ms
+[rep 4/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 598.2 ms, jump 491.9 ms, drag 10 fps, gap 306 ms
+[rep 4/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 1133.4 ms, jump 913.8 ms, drag 6 fps, gap 479 ms
+[rep 5/5 1/3] vegafusion n=1000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 156.9 ms, jump 132.4 ms, drag 23 fps, gap 124 ms
+[rep 5/5 2/3] vegafusion n=5000000   T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 590.0 ms, jump 475.7 ms, drag 10 fps, gap 303 ms
+[rep 5/5 3/3] vegafusion n=10000000  T=1   ... [pageerror] unreachable
+[pageerror] unreachable
+brush 1130.7 ms, jump 900.7 ms, drag 6 fps, gap 480 ms
+
+wrote benchmark-results/vega/crossfilter-2026-11-30T165408476Z-wide-flights-vegafusion-reps5.json  (Chrome/152.0.7977.54, 16 cores, 5 reps)
+
+mode             rows        T  reps   init ms        1st ms       2nd ms       sweep ms       jump ms       drag fps   max gap ms
+vegafusion       1000000     1     5       1231±73        312±15         191±6   159.72±4.47   136.72±4.52          23±2         129±4
+vegafusion       5000000     1     5      4335±150       1238±38        755±14   591.03±6.28   481.58±7.80          10±0         305±3
+vegafusion       10000000    1     5      8144±219       2319±46       1472±97  1129.44±3.37  904.20±11.01           6±0        486±12
+[campaign] saved benchmark-results/vega/campaign-20261130T174351-vega6/crossfilter-wide-flights.json
+[campaign] done 2026-11-30T18:06:07+01:00

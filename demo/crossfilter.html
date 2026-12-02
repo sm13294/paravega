@@ -37,6 +37,7 @@
       <option value="mosaic-nopreagg">Mosaic + DuckDB-WASM (no pre-aggregation)</option>
       <option value="falcon-arrow">Falcon (ArrowDB, main thread)</option>
       <option value="falcon-duckdb">Falcon + DuckDB-WASM</option>
+      <option value="vegafusion">VegaFusion (embedded WebAssembly runtime, stock spec)</option>
       <option value="stock">Stock Vega (filter + bin + aggregate)</option>
     </select>
   </label>
@@ -72,7 +73,7 @@ for (const t of [1, 2, 4, 8, 12, 16, 24, 32].filter(t => t <= Math.max(cores, 16
   $("threads").add(new Option(String(t), String(t), false, t === Math.min(cores, 16)));
 }
 
-let handle = null, view = null, lastStats = null, mosaic = null, falcon = null, builds = [];
+let handle = null, view = null, lastStats = null, mosaic = null, falcon = null, vf = null, builds = [];
 /** Resolves when the dashboard reflects the latest signal values (overridden for Mosaic). */
 let settle = () => view.runAsync();
 const cache = { key: "", cols: null, tuples: null, bins: null };
@@ -103,6 +104,7 @@ function tuplesFor() {
 async function load({ mode, n, threads, dataset = "synthetic", dashboard = "three" }) {
   ({ fields: FIELDS, mean: MEAN } = DASHBOARDS[dashboard]);
   mode0 = mode;
+  if (vf) { vf.handle.finalize(); vf = null; view = null; }
   if (view) { view.finalize(); view = null; }
   if (handle) { handle.terminate(); handle = null; }
   const cols = await columnsFor(n, dataset);
@@ -110,7 +112,11 @@ async function load({ mode, n, threads, dataset = "synthetic", dashboard = "thre
   let tuples = null;
   const isMosaic = mode.startsWith("mosaic");
   const isFalcon = mode.startsWith("falcon");
-  const columnar = mode === "table" || mode === "preagg" || mode === "inline" || mode === "gpu" || isMosaic || isFalcon;
+  // VegaFusion: the stock specification, with the rows given as a URL to an
+  // Arrow file of the same columns (bench/vegafusion/make-arrow.mjs), which
+  // its runtime loads itself.
+  const isVF = mode === "vegafusion";
+  const columnar = mode === "table" || mode === "preagg" || mode === "inline" || mode === "gpu" || isMosaic || isFalcon || isVF;
   builds = [];
   if (!columnar) tuples = tuplesFor();
   settle = () => view.runAsync();
@@ -127,7 +133,7 @@ async function load({ mode, n, threads, dataset = "synthetic", dashboard = "thre
       onPreaggBuild: b => builds.push(b),
       onFallback: (t, r) => console.warn("paraweb-vega fallback:", t, r),
     });
-  } else if (mode === "tuples" || (columnar && !isMosaic && !isFalcon)) {
+  } else if (mode === "tuples" || (columnar && !isMosaic && !isFalcon && !isVF)) {
     const o = mode === "inline" ? { threads: 1, workerFactory: inlineWorkerFactory() } : { threads };
     handle = registerParaweb(vega, {
       ...o, operators: false, preaggregate: mode === "preagg", gpu: mode === "gpu",
@@ -138,12 +144,26 @@ async function load({ mode, n, threads, dataset = "synthetic", dashboard = "thre
     await handle.ready;
     if (mode === "gpu" && !handle.gpu) throw new Error("WebGPU backend unavailable");
   }
-  const specMode = isMosaic || isFalcon ? "external" : mode === "preagg" || mode === "gpu" ? "table" : isAuto ? "stock" : mode;
+  const specMode = isMosaic || isFalcon ? "external" : mode === "preagg" || mode === "gpu" ? "table" : isAuto || isVF ? "stock" : mode;
   const spec = crossfilterSpec(specMode, cache.bins, FIELDS, { mean: MEAN });
+  // Test hook: stock Vega on the specification as changed for VegaFusion.
+  if (mode === "stock" && window.PW_STOCK_VFSPEC) vegaFusionSpec(spec);
   if (tuples) spec.data[0].values = tuples;
   const t1 = performance.now();
-  view = new vega.View(vega.parse(spec), { renderer: "canvas", container: $("view"), hover: false });
-  await view.runAsync();
+  if (isVF) {
+    const { setupVegaFusion } = await import("./vegafusion-bundle.js");
+    // Served by bench/vegafusion/serve-https.cjs: the runtime fetches https:// URLs only.
+    const vfFormat = window.PW_VF_FORMAT || "arrow";
+    const url = `https://localhost:8443/${dataset}-${dashboard}-${n}.${vfFormat}`;
+    spec.data[0] = { name: "src", url, format: { type: vfFormat } };
+    vegaFusionSpec(spec);
+    vf = await setupVegaFusion({ element: $("view"), spec });
+    view = vf.view;
+    settle = vf.settle;
+  } else {
+    view = new vega.View(vega.parse(spec), { renderer: "canvas", container: $("view"), hover: false });
+    await view.runAsync();
+  }
   if (isMosaic) {
     const { setupMosaic } = await import("./mosaic-bundle.js");
     const bins = {};
@@ -161,6 +181,44 @@ async function load({ mode, n, threads, dataset = "synthetic", dashboard = "thre
   }
   const init = performance.now() - t1;
   return { init, tuples: tTuples };
+}
+
+/**
+ * The changes that VegaFusion 2.0.3 needs to run the stock dashboard with its
+ * filters in its runtime; none changes Vega's results (test/vegafusion-browser.cjs
+ * also runs the changed specification on stock Vega and compares every view).
+ * VegaFusion's planner moves a signal into its runtime if it has an initial
+ * value or an update expression built from the functions that it supports,
+ * keeps it in the page otherwise, and sends only signals updated in the page
+ * and read in the runtime. Its runtime evaluates expressions as SQL.
+ * 1. The brush signals (*_px) and ranges (*_range) have no initial value:
+ *    with one, both would be evaluated on both sides and never sent, and
+ *    brushing would not update the views.
+ * 2. The ranges use only supported functions: invert() on the linear x scale
+ *    becomes the expression that Vega's scale evaluates, lo * (1 - t) + hi * t
+ *    with t = px / W, and min()/max() become conditionals. Otherwise the
+ *    ranges would stay in the page, and so would the filters that read them,
+ *    with every row sent to the page.
+ * 3. An empty brush is [NaN, NaN] instead of null, tested with
+ *    isNaN(range[0]) instead of !range: SQL has no truthiness for arrays and
+ *    cannot type a conditional that returns an array or null.
+ */
+function vegaFusionSpec(spec) {
+  for (const sg of spec.signals) {
+    const m = /^(\w+)_(px|range)$/.exec(sg.name);
+    if (!m) continue;
+    delete sg.value;
+    if (m[2] === "range") {
+      const f = m[1], p = `${f}_px`, [lo, hi] = cache.bins[f].extent;
+      const inv = e => { const t = `((${e}) - 0) / ${W}`; return `(${lo} * (1 - ${t}) + ${hi} * ${t})`; };
+      const a = `(${p}[0] < ${p}[1] ? ${p}[0] : ${p}[1])`, b = `(${p}[0] < ${p}[1] ? ${p}[1] : ${p}[0])`;
+      sg.update = `isValid(${p}) && abs(${p}[1] - ${p}[0]) > 1 ? [${inv(a)}, ${inv(b)}] : [NaN, NaN]`;
+    }
+  }
+  for (const d of spec.data) for (const t of d.transform || []) {
+    if (t.type === "filter") t.expr = t.expr.replace(/!(\w+_range)\b/g, "isNaN($1[0])");
+  }
+  return spec;
 }
 
 const median = a => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -281,10 +339,11 @@ window.pwBench = async ({ mode, n, threads, dataset = "synthetic", dashboard = "
   const jl = await jumps(steps);
   const d = await drag(dragMs);
   return {
-    dataset, dashboard, meanView: !!MEAN && !mode.startsWith("falcon"), mode, n, threads: mode === "inline" || mode === "stock" || mode === "crossfilter" ? 1 : threads,
+    dataset, dashboard, meanView: !!MEAN && !mode.startsWith("falcon"), mode, n, threads: mode === "inline" || mode === "stock" || mode === "crossfilter" || mode === "vegafusion" ? 1 : threads,
     initMs: loadInfo.init, tupleBuildMs: loadInfo.tuples, firstBrushMs, secondBrushMs,
     preaggBuilds: builds.slice(), rowsSeen, rowsRange,
     falcon: falcon && { loadMs: falcon.loadMs, engine: falcon.engine, threaded: falcon.threaded, threadSetting: falcon.threadSetting, activations: falcon.stats.activations, activateMs: falcon.stats.activateMs.slice(), timeouts: falcon.stats.timeouts },
+    vegafusion: vf && { wasmMs: vf.wasmMs, embedMs: vf.embedMs, timeouts: vf.stats.timeouts, ...vf.counts() },
     mosaic: mosaic && { loadMs: mosaic.loadMs, threaded: mosaic.threaded, threadSetting: mosaic.threadSetting, ...mosaic.stats },
     brushMedianMs: median(lat), brushMinMs: Math.min(...lat), brushMaxMs: Math.max(...lat), brushAll: lat,
     jumpMedianMs: median(jl), jumpMaxMs: Math.max(...jl), jumpAll: jl,
@@ -305,6 +364,10 @@ window.pwHistograms = async brushes => {
     .map(r => [r.bin0, r.mean]).sort((a, b) => a[0] - b[0]);
   return out;
 };
+/** Test hook: VegaFusion's plan (which data sets its runtime computes). */
+window.pwVegaFusionPlan = () => vf && vf.plan();
+window.pwLoad = load;
+window.pwDebug = () => ({ view, vf });
 window.pwReady = true;
 
 function opts() { return { mode: $("mode").value, n: +$("n").value, threads: +$("threads").value }; }

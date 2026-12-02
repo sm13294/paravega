@@ -53,6 +53,9 @@ function configs() {
     out.push({ mode: "falcon-arrow", n, threads: 1 });
     out.push({ mode: "falcon-duckdb", n, threads: 16 });
     out.push({ mode: "gpu", n, threads: 16 });
+    // VegaFusion's embedded WebAssembly runtime (one thread), on the stock
+    // specification with the changes it needs (demo/crossfilter.html).
+    out.push({ mode: "vegafusion", n, threads: 1 });
     for (const threads of THREADS) {
       if (n <= TUPLE_MAX) out.push({ mode: "tuples", n, threads });
       out.push({ mode: "table", n, threads });
@@ -131,9 +134,11 @@ async function main() {
   // (the flights columns, DuckDB-WASM, Vega tuples) cannot pile up across a
   // long campaign. A single shared browser filled swap and then the disk
   // (ENOSPC) in rep 3 of the flights crossfilter suite.
-  const launch = () => BROWSER === "firefox"
-    ? puppeteer.launch({ browser: "firefox", headless: true, protocolTimeout: 1800000 })
-    : puppeteer.launch({ headless: "new", args: ["--no-sandbox", "--js-flags=--max-old-space-size=8192"], protocolTimeout: 1800000 });
+  // VegaFusion loads its data from https://localhost:8443 (self-signed
+  // certificate), so only its configurations accept certificate errors.
+  const launch = cfg => BROWSER === "firefox"
+    ? puppeteer.launch({ browser: "firefox", headless: true, protocolTimeout: 1800000, acceptInsecureCerts: cfg?.mode === "vegafusion" })
+    : puppeteer.launch({ headless: "new", args: ["--no-sandbox", "--js-flags=--max-old-space-size=8192", ...(cfg?.mode === "vegafusion" ? ["--ignore-certificate-errors"] : [])], protocolTimeout: 1800000 });
   let browser = await launch();
   const env = { userAgent: await browser.version(), cores: null, date: new Date().toISOString(), browserPerConfig: true, browser: BROWSER };
   await browser.close();
@@ -145,10 +150,19 @@ async function main() {
   const file = path.join(dir, `${page_}-${env.date.replace(/[:.]/g, "")}${tag}.json`);
   const save = () => fs.writeFileSync(file, JSON.stringify({ env, suite: SUITE, dataset: DATASET, dashboard: SUITE === "scatter" ? null : DASHBOARD, reps: REPS, results, summary: summarize(results) }, null, 2));
   const list = configs();
+  let vfServer = null;
+  if (list.some(c => c.mode === "vegafusion")) {
+    for (const c of list.filter(c => c.mode === "vegafusion")) {
+      const f = path.join(ROOT, `data/vegafusion/${DATASET}-${DASHBOARD}-${c.n}.arrow`);
+      if (!fs.existsSync(f)) throw new Error(`missing ${path.relative(ROOT, f)}: run bench/vegafusion/make-arrow.mjs --dataset=${DATASET} --dashboard=${DASHBOARD} --sizes=${c.n}`);
+    }
+    vfServer = spawn("node", [path.join(ROOT, "bench/vegafusion/serve-https.cjs")], { stdio: "ignore" });
+    await wait(1000);
+  }
   try {
     for (let rep = 0; rep < REPS; rep++) for (const [ci, cfg0] of list.entries()) {
       const cfg = { ...cfg0, dataset: DATASET, ...(SUITE === "scatter" ? {} : { dashboard: DASHBOARD }) };
-      browser = await launch();
+      browser = await launch(cfg);
       const page = await browser.newPage();
       await page.setViewport({ width: 1300, height: 400 });
       page.on("pageerror", e => console.error("[pageerror]", e.message));
@@ -175,6 +189,7 @@ async function main() {
   } finally {
     if (browser) await browser.close();
     server.kill();
+    if (vfServer) vfServer.kill();
   }
 
   save();
