@@ -8,6 +8,15 @@ const require = createRequire(import.meta.url);
 const { vega } = await require("./vega-env.cjs").loadVega();
 const { registerParaweb, inlineWorkerFactory } = require("../dist/paraweb-vega.cjs");
 
+// The smallest double above x (used to close the crossfilter's half-open queries).
+vega.expressionFunction("pwNextUp", x => {
+  if (!(x < Infinity)) return x;
+  if (x === 0) return Number.MIN_VALUE;
+  const f = new Float64Array([x]), b = new BigInt64Array(f.buffer);
+  b[0] += x > 0 ? 1n : -1n;
+  return f[0];
+});
+
 const cols = generateColumns(200000, 7);
 const tuples = columnsToTuples(cols);
 const bins = binsFor(cols);
@@ -26,6 +35,16 @@ async function histograms(mode) {
     pw.registerTable("flights", cols);
   } else if (mode === "tuples") pw = registerParaweb(vega, { threads: 8, operators: false });
   const spec = crossfilterSpec(mode, bins);
+  if (mode === "crossfilter") {
+    // Since Vega 6.3, the crossfilter transform's range queries exclude their upper end
+    // (Vega commit 12c986e, February 2026: bisectLeft for both ends), whereas the filter expression of the
+    // stock dashboard includes it. The next double above the upper end makes the query closed.
+    for (const s of spec.signals) {
+      if (!s.name.endsWith("_q")) continue;
+      const f = s.name.slice(0, -2);
+      s.update = `${f}_range ? [${f}_range[0], pwNextUp(${f}_range[1])] : [-1e308, 1e308]`;
+    }
+  }
   if (mode !== "table" && mode !== "inline") spec.data[0].values = tuples.map(t => ({ ...t }));
   const view = new vega.View(vega.parse(spec), { renderer: "none" });
   await view.runAsync();
