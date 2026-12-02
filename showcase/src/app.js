@@ -505,7 +505,9 @@ async function renderChart() {
   // Legend: every configuration of the runs; a click hides or shows its line, and the y-axis
   // fits the lines shown (with a linear axis, the others are then no longer flattened).
   const hiddenNow = used.map(s => s[0]).filter(c => hiddenSeries.has(c));
-  const legend = { orient: "right", title: "Configuration (click to hide)", symbolType: "stroke", symbolSize: 300, symbolStrokeWidth: 2.5, labelLimit: 220 };
+  // The title goes on the colour channel: layers merge into one legend, and a null title on any layer would drop it.
+  if (lineChart) color.title = "Configuration (click to hide)";
+  const legend = { orient: "right", symbolType: "stroke", symbolSize: 300, symbolStrokeWidth: 2.5, labelLimit: 220 };
   const shown = values.filter(d => !hiddenSeries.has(d.config));
   const spec = lineChart ? {
     width: "container", height: 280, data: { values: shown },
